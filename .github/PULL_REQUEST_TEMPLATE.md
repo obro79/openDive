@@ -1,9 +1,11 @@
-## What changes for users?
+## Summary
 
-## How did you test it?
+## Validation
 
-Include the OS, desktop session and display scale for input or overlay changes. Use synthetic data for any screenshots.
+Use synthetic data for screenshots and never include secrets or private screen content.
 
-- [ ] `npm run check` passes
-- [ ] I tested interruption and failure handling where relevant
-- [ ] I updated the docs for new permissions, dependencies or data sharing
+- [ ] `cargo fmt --check` passes
+- [ ] `cargo clippy --release --locked --all-targets -- -D warnings` passes
+- [ ] `bash scripts/mac-check.sh` passes
+- [ ] I tested the affected macOS behavior or explained why I could not
+- [ ] I updated documentation for permission, privacy, or behavior changes

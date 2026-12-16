@@ -13,3 +13,6 @@ dist/
 *.key
 coverage/
 preferences.json
+
+# Rust and native Mac build artifacts
+/target/

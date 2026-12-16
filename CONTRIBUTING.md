@@ -1,63 +1,50 @@
-# Contributing to Opensky
+# Contributing to openDive
 
-If a click lands a few pixels off on your display or Opensky cuts you off mid-sentence, I’d like to hear about it. A [bug report](https://github.com/saadkamal/opensky/issues/new?template=bug.yml) with a command I can try is a good place to start.
+openDive is a macOS desktop assistant written in Rust with GPUI and objc2. We welcome focused improvements that keep the app fast, inspectable, and safe to use on a real desktop.
 
-## Run a local copy
+## Local setup
 
-Fork the repository, clone your fork and run these commands with Node.js 24 and npm.
+- Use a supported macOS release with the Xcode Command Line Tools. Install them with `xcode-select --install` when needed.
+- Install stable Rust with rustup. Run `rustup toolchain install stable` and `rustup default stable` if stable is not already active.
+- Clone your fork and make a focused branch.
+
+Run the native checks before opening a pull request.
 
 ```sh
-npm ci
-npm run check
-npm run smoke
-npm start
+bash scripts/mac-check.sh
 ```
 
-The smoke test opens real windows in an isolated profile. It uses a simulated screen and makes no model calls. Run it in a graphical session or use `xvfb-run -a npm run smoke` on a Linux CI host.
+Create a release-shaped local app bundle with the following command.
 
-On GNOME with Wayland, also run `npm run test:gnome` after changing screen sharing. It opens the real app, asks for GNOME’s permission once and checks that sharing ends on Stop, after the permission check and when you stop while GNOME is still opening. It only draws a label and makes no model calls.
+```sh
+bash scripts/mac-build.sh
+```
 
-Two optional tests contact providers. `npm run test:chatgpt` sends a fixed question and the bundled icon through your signed-in Codex account and uses some of your allowance. The [Gemini Live test](docs/latency.md#run-it-yourself) sends a changing test image, simulates desktop actions and may incur API charges.
+The build script writes its artifacts under `dist/native`. It does not publish a release.
 
-## Find your way around
+## Working agreements
 
-| Area | Start here |
-| --- | --- |
-| Command recognition, tool contract and batch validation | [commands.js](app/commands.js) |
-| Window lifecycle, interruption and action execution | [main.js](app/main.js) |
-| Desktop drivers | [native.js](app/native.js) and [linux.js](app/linux.js) |
-| Renderer and trusted bridge | [bar.js](app/bar.js) and [preload.js](app/preload.js) |
-| Audio and speech boundaries | [audio.js](app/audio.js) and [speech.js](app/speech.js) |
-| Model sessions | [gemini.js](app/gemini.js), [gemini-wire.js](app/gemini-wire.js), [codex.js](app/codex.js), [realtime.js](app/realtime.js), [local-vision.js](app/local-vision.js), [minicpm.js](app/minicpm.js) and [openrouter.js](app/openrouter.js) |
-| Setup and provider selection | [setup.js](app/setup.js), [providers.js](app/providers.js) and [permissions.js](app/permissions.js) |
-| Icons and banner | Edit the SVG files, then run `npm run assets` |
+- Keep each pull request narrow and explain the user-facing change, the macOS version tested, and any validation you could not run.
+- Add focused tests for behavior that can run without desktop permissions or a provider account.
+- Run `rustfmt` on Rust files you change. Do not add dependencies without explaining their need and maintenance cost.
+- Keep credentials, personal recordings and screenshots, local settings and release artifacts out of Git. For documentation, use only synthetic app-window captures from the [isolated demo](docs/validation.md).
+- Preserve the Rust-only native boundary. Changes should use GPUI, objc2, or a documented macOS framework interface rather than handwritten Objective-C.
+- CI runs the macOS native checks and regression coverage. A passing local check is useful before CI, though CI remains the merge gate.
 
-## Before opening a pull request
+## Command and privacy constraints
 
-- Describe what changed, which OS you tried it on and what you couldn’t test. Call out new dependencies, permissions and network destinations.
-- Keep built-in commands independent of the model. If you measured a speedup, include the machine, sample count, timing boundaries and whether the app or model connection was already running.
-- Validate the whole batch before acting on the desktop. Check for cancellation after asynchronous work. Never pass a model-generated command to a shell.
-- Keep credentials in the main process. Use synthetic images, simulated connections and harmless sample text in tests.
-- Run `npx prettier --write app scripts test package.json` and `npm run check`. For packaging changes, also run `npm run pack` and inspect the unpacked app.
+Literal commands route through the local command grammar and execute one action at a time. Keep this path deterministic and separate from model output.
 
-## Update the screenshots and artwork
+Model-proposed actions require a visible review. A review approval expires after 45 seconds. Do not weaken target checks, secure-input protections, or the cancellation path.
 
-Run `npm run screenshots` in a graphical session to capture the README gallery. It uses sample data and captures only Opensky’s own windows. Run `npm run demo-previews` to rebuild both README play buttons from the clean video posters. Set the durations in [the preview script](scripts/demo-previews.js) when replacing a demo. Run `node scripts/shopping-gif.js` with FFmpeg and Arial installed to rebuild the README animation from the published shopping video. Edit the SVG sources and run `npm run assets` to regenerate the artwork, including the [social card](docs/social.png). On your fork, upload the card under **Settings → General → Social preview**.
+Provider keys are ephemeral. Do not persist, log, forward, or expose them to applications launched by openDive.
 
-## Update the engineering post
+Session state supports up to 32 session threads and retains at most three prior model exchanges per thread. Preserve those limits unless a review changes the privacy model explicitly.
 
-Edit the [article](docs/inside-opensky/README.md) and run `npm run post` to rebuild its GitHub Pages copy and charts. The interactive figure reads the [recorded points](docs/benchmarks/README.md) at build time. Check the medians and targets offline with `npm run results`. For a new benchmark, save the original responses and record any scoring corrections separately.
+Speech recognition runs on device. openDive does not automatically start screen sharing. Any change touching audio, permissions, desktop input, or model routing needs tests and a clear privacy note in the pull request.
 
-## Package a build
+## Pull requests
 
-Run `npm run dist -- --publish never` on the OS and architecture you’re targeting. For Linux x64, you can use `npm run dist:linux`. Building on the target OS lets npm install the correct optional Koffi binary.
+Describe the problem, the implementation boundary, and the validation result. Link an existing issue when one exists. Review feedback may ask for a smaller change, additional tests, or a security assessment before merging.
 
-Each build compares the packaged app and assets with the files in the build directory, including the unpacked GNOME helper and Linux resources. It also checks for unexpected top-level files, common credential filenames and missing native binaries. Build from a clean checkout. A byte match can catch a packaging mistake, but the source and dependencies still need review.
-
-For release checks, use `npm run verify:mac -- path/to/Opensky.zip` on a Mac. The [Windows workflow](.github/workflows/verify-downloads.yml) checks the signer, installs Setup, compares the files with the portable ZIP and uninstalls on a clean runner. Forks should set their own publisher in that workflow.
-
-To publish updates, attach the final packages and the matching platform metadata (`latest-mac.yml`, `latest-linux.yml` or `latest.yml`) to the same stable `vX.Y.Z` release. Check filenames, sizes and SHA-512 digests against the final files after signing, notarization and stapling. Update the download links in the main and translated READMEs together.
-
-Keep signing credentials out of the repository. For a fork, change the app ID, branding, publisher and update destinations in [package.json](package.json) and [app/updates.js](app/updates.js) before distributing builds.
-
-Contributions are accepted under the [MIT license](LICENSE).
+By contributing, you agree that your work is available under the repository's MIT license.
