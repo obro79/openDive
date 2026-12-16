@@ -88,6 +88,14 @@ pub fn target() -> i32 {
         })
 }
 
+/// Display only. The approval and execution paths recheck the process ID.
+pub fn application_name(pid: i32) -> Option<String> {
+    if pid <= 0 {
+        return None;
+    }
+    running(pid)?.localizedName().map(|name| name.to_string())
+}
+
 /// Re-activates the reviewed target and proves it still owns the intended
 /// point or focused control.
 pub fn switch(pid: i32, action: &Action) -> bool {

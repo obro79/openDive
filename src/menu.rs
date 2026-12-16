@@ -14,6 +14,7 @@ actions!(
         ToggleSidebar,
         Commands,
         ChooseModel,
+        KeyboardShortcuts,
     ]
 );
 
@@ -40,6 +41,13 @@ pub(super) fn install(view: &Entity<Dive>, w: &Window, cx: &mut App) {
     route(ToggleSidebar, Intent::Sidebar, view, w, cx);
     route(Commands, Intent::Panel(Panel::Commands), view, w, cx);
     route(ChooseModel, Intent::Panel(Panel::Models), view, w, cx);
+    route(
+        KeyboardShortcuts,
+        Intent::Panel(Panel::Shortcuts),
+        view,
+        w,
+        cx,
+    );
     cx.on_action(|_: &Hide, cx| cx.hide());
     cx.on_action(|_: &Quit, cx| cx.quit());
 
@@ -53,6 +61,7 @@ pub(super) fn install(view: &Entity<Dive>, w: &Window, cx: &mut App) {
         KeyBinding::new("cmd-b", ToggleSidebar, None),
         KeyBinding::new("cmd-/", Commands, None),
         KeyBinding::new("cmd-shift-m", ChooseModel, None),
+        KeyBinding::new("cmd-shift-/", KeyboardShortcuts, None),
     ]);
 
     cx.set_menus(vec![
@@ -95,6 +104,10 @@ pub(super) fn install(view: &Entity<Dive>, w: &Window, cx: &mut App) {
                 MenuItem::action("Commands…", Commands),
                 MenuItem::action("Choose Model…", ChooseModel),
             ],
+        },
+        Menu {
+            name: "Help".into(),
+            items: vec![MenuItem::action("Keyboard Shortcuts…", KeyboardShortcuts)],
         },
     ]);
 }

@@ -79,6 +79,33 @@ async fn check(view: Entity<Dive>, cx: &mut AsyncWindowContext) {
         return;
     }
     snapshot("composer").await;
+    press(cx, "cmd-shift-/");
+    view.update_in(cx, |s, _, _| assert!(s.panel == Panel::Shortcuts))
+        .unwrap();
+    snapshot("shortcuts").await;
+    press(cx, "escape");
+    press(cx, "cmd-2");
+    view.update_in(cx, |s, w, cx| {
+        assert_eq!(s.draft_kind, Draft::Review);
+        assert_eq!(value(&s.prompt, cx), EXAMPLES[5].2);
+        assert!(s.pending.is_none() && s.current.messages.is_empty());
+        assert!(s.prompt.read(cx).focus_handle(cx).is_focused(w));
+    })
+    .unwrap();
+    snapshot("preview").await;
+    press(cx, "cmd-1");
+    view.update_in(cx, |s, w, cx| {
+        assert_eq!(value(&s.prompt, cx), EXAMPLES[5].2);
+        put(&s.prompt, "", w, cx);
+    })
+    .unwrap();
+    press(cx, "cmd-1");
+    view.update_in(cx, |s, w, cx| {
+        assert_eq!(s.draft_kind, Draft::Local);
+        assert_eq!(value(&s.prompt, cx), EXAMPLES[0].2);
+        put(&s.prompt, "", w, cx);
+    })
+    .unwrap();
     view.update_in(cx, |s, w, cx| s.handle(Intent::Panel(Panel::Attach), w, cx))
         .unwrap();
     press(cx, "enter");
@@ -130,8 +157,11 @@ async fn check(view: Entity<Dive>, cx: &mut AsyncWindowContext) {
     })
     .unwrap();
     press(cx, "enter");
-    view.update_in(cx, |s, _, _| assert!(s.pending.is_some()))
-        .unwrap();
+    view.update_in(cx, |s, _, _| {
+        let review = s.pending.as_ref().expect("a proposed action needs review");
+        assert_eq!(review.destination, Some(SharedString::from("TextEdit")));
+    })
+    .unwrap();
     snapshot("review").await;
     press(cx, "escape");
     press(cx, "cmd-k");
@@ -177,6 +207,13 @@ async fn check(view: Entity<Dive>, cx: &mut AsyncWindowContext) {
         assert!(s.config.provider == Provider::Codex && s.panel == Panel::Chat)
     })
     .unwrap();
+    press(cx, "cmd-1");
+    view.update_in(cx, |s, w, cx| {
+        assert!(value(&s.prompt, cx).starts_with("Summarize"));
+        assert_eq!(s.draft_kind, Draft::Question);
+        put(&s.prompt, "", w, cx);
+    })
+    .unwrap();
     press(cx, "cmd-shift-m");
     press(cx, "up");
     press(cx, "enter");
@@ -216,11 +253,11 @@ async fn check(view: Entity<Dive>, cx: &mut AsyncWindowContext) {
     })
     .unwrap();
     press(cx, "shift-enter");
-    view.update_in(cx,|s,_,cx|{
-                assert!(s.current.messages.is_empty());
-                assert!(value(&s.prompt,cx).contains('\n'));
-                assert!(s.busy.is_none() && s.pending.is_none() && !s.screen);
-                println!("openDive smoke passed — GPUI, focus, shortcuts, threads, action review, model picker, settings and multiline input");
-                cx.quit();
-            }).unwrap();
+    view.update_in(cx, |s, _, cx| {
+        assert!(s.current.messages.is_empty());
+        assert!(value(&s.prompt,cx).contains('\n'));
+        assert!(s.busy.is_none() && s.pending.is_none() && !s.screen);
+        println!("openDive smoke passed — GPUI, starters, shortcuts, drafts, threads, review, models and settings");
+        cx.quit();
+    }).unwrap();
 }

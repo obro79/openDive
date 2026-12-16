@@ -2,9 +2,9 @@
 
 <!-- impeccable:product-schema 1 -->
 
-## Platform
+## Stack
 
-macOS
+Native macOS 14 or later. Verify the desktop interface using the packaged GPUI app in both appearances.
 
 ## Operating context
 

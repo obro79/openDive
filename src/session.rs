@@ -38,7 +38,11 @@ impl Conversation {
         if source.is_empty() {
             return "New thread".into();
         }
-        if source.to_ascii_lowercase().starts_with("type ") {
+        if source
+            .as_bytes()
+            .get(..5)
+            .is_some_and(|prefix| prefix.eq_ignore_ascii_case(b"type "))
+        {
             return "Type text".into();
         }
         source
@@ -49,13 +53,23 @@ impl Conversation {
             .take(70)
             .collect()
     }
+    // The picker lowercases the query once for all recent threads.
     pub fn matches(&self, q: &str) -> bool {
-        q.is_empty()
-            || self.title().to_lowercase().contains(q)
-            || self
-                .messages
-                .iter()
-                .any(|m| m.text.to_lowercase().contains(q))
+        if q.is_empty() {
+            return true;
+        }
+        let contains = |text: &str| {
+            if text.is_ascii() && q.len() <= 32 {
+                text.as_bytes()
+                    .windows(q.len())
+                    .any(|part| part.eq_ignore_ascii_case(q.as_bytes()))
+            } else {
+                text.to_lowercase().contains(q)
+            }
+        };
+        contains(&self.draft)
+            || contains(&self.title())
+            || self.messages.iter().any(|m| contains(&m.text))
     }
     fn prompt(&self, text: &str) -> String {
         if self.context.is_empty() {
@@ -98,9 +112,54 @@ pub fn resolve_key(
     Ok(entered)
 }
 
+// Both the composer hint and submission use the same grammar. Only submission
+// executes anything. The preview never holds a copy of the text or a target.
+fn parse_draft(original: &str) -> Result<(&str, Option<actions::Action>), &'static str> {
+    let trimmed = original.trim_start();
+    let text = if trimmed.starts_with("type ") || trimmed.starts_with("Type ") {
+        trimmed
+    } else {
+        trimmed.trim_end()
+    };
+    if text.len() > 8192 || text.contains('\0') {
+        return Err("Enter a request of up to 8 KB.");
+    }
+    let local = actions::parse(text);
+    if local.is_none()
+        && text
+            .split_whitespace()
+            .next()
+            .is_some_and(|word| word.eq_ignore_ascii_case("type"))
+    {
+        return Err("Type accepts one line of up to 256 visible characters. Nothing was sent.");
+    }
+    Ok((text, local))
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Draft {
+    Empty,
+    Local,
+    Review,
+    Question,
+    Invalid,
+}
+impl Draft {
+    pub fn classify(text: &str) -> Self {
+        match parse_draft(text) {
+            Ok(("", _)) => Self::Empty,
+            Ok((_, Some(action))) if actions::needs_review(&action) => Self::Review,
+            Ok((_, Some(_))) => Self::Local,
+            Ok((_, None)) => Self::Question,
+            Err(_) => Self::Invalid,
+        }
+    }
+}
+
 pub struct Review {
     pub action: actions::Action,
     pub target: i32,
+    pub destination: Option<SharedString>,
     pub created: Instant,
 }
 impl Review {
@@ -148,7 +207,15 @@ impl Dive {
     }
     fn propose(&mut self, action: actions::Action, target: i32, cx: &mut Context<Self>) {
         let created = Instant::now();
+        let destination = if actions::opens_app(&action) {
+            None
+        } else if self.smoke {
+            Some("TextEdit".into()) // Synthetic destination for window-only fixtures.
+        } else {
+            mac::application_name(target).map(SharedString::from)
+        };
         self.pending = Some(Review {
+            destination,
             action,
             target,
             created,
@@ -174,31 +241,14 @@ impl Dive {
             return;
         }
         let original = value(&self.prompt, cx);
-        let trimmed = original.trim_start();
-        let text = if trimmed.starts_with("type ") || trimmed.starts_with("Type ") {
-            trimmed.to_owned()
-        } else {
-            trimmed.trim_end().to_owned()
+        let (text, local) = match parse_draft(&original) {
+            Ok(("", _)) => return,
+            Ok((text, local)) => (text.to_owned(), local),
+            Err(reason) => {
+                self.error = Some(reason.into());
+                return;
+            }
         };
-        if text.is_empty() {
-            return;
-        }
-        if text.len() > 8192 || text.contains('\0') {
-            self.error = Some("Enter a request of up to 8 KB.".into());
-            return;
-        }
-        let local = actions::parse(&text);
-        if local.is_none()
-            && text
-                .split_whitespace()
-                .next()
-                .is_some_and(|word| word.eq_ignore_ascii_case("type"))
-        {
-            self.error = Some(
-                "Type accepts one line of up to 256 visible characters. Nothing was sent.".into(),
-            );
-            return;
-        }
         let target = if self.smoke { 0 } else { mac::target() };
         let config = self.config.clone();
         let provider = match config.provider {
@@ -240,6 +290,7 @@ impl Dive {
             } else {
                 self.finish(
                     Review {
+                        destination: None,
                         action,
                         target,
                         created: Instant::now(),
@@ -327,7 +378,45 @@ impl Dive {
 
 #[cfg(test)]
 mod tests {
-    use super::{resolve_key, Conversation, Provider, Role, Settings};
+    use super::{resolve_key, Conversation, Draft, Provider, Role, Settings};
+    #[test]
+    fn composer_hint_matches_local_review_policy() {
+        assert_eq!(Draft::classify(" "), Draft::Empty);
+        assert_eq!(Draft::classify("  open downloads "), Draft::Local);
+        assert_eq!(Draft::classify("type Send the notes"), Draft::Review);
+        assert_eq!(Draft::classify("press primary+shift+s"), Draft::Review);
+        assert_eq!(Draft::classify("What can you do?"), Draft::Question);
+        assert_eq!(Draft::classify("type private\nmessage"), Draft::Invalid);
+        assert_eq!(Draft::classify(&"x".repeat(8193)), Draft::Invalid);
+    }
+
+    #[test]
+    fn search_finds_drafts_beyond_the_title_and_after_a_message() {
+        let mut thread = Conversation {
+            draft: format!("{} CHECKLIST\nNext Steps", "a".repeat(70)),
+            ..Default::default()
+        };
+        assert_eq!(thread.title(), "a".repeat(70));
+        assert!(thread.matches("checklist"));
+        assert!(thread.matches("next steps"));
+        thread.add(Role::User, "Earlier topic");
+        assert!(thread.matches("next steps"));
+        assert!(!thread.matches("absent"));
+    }
+
+    #[test]
+    fn search_keeps_display_titles_and_unicode_lowercasing() {
+        let mut thread = Conversation::default();
+        assert!(thread.matches(""));
+        assert!(thread.matches("new thread"));
+        thread.add(Role::User, "Type Hello");
+        thread.add(Role::Answer, "Résumé from Kyoto");
+        assert!(thread.matches("type text"));
+        assert!(thread.matches("hello"));
+        assert!(thread.matches("résumé"));
+        assert!(thread.matches("kyoto"));
+    }
+
     #[test]
     fn provider_keys_are_bound_to_an_exact_address() {
         let old = Settings {
