@@ -29,10 +29,29 @@ Get the tester’s permission before using accounts, incurring charges, granting
 - [ ] Test Microphone and Speech Recognition with a dummy phrase. Verify the draft is editable before sending. With Screen Recording allowed, attach a sanitized screen once to a vision model. Confirm the next request has no attachment.
 - [ ] Ask a model in natural language to type a sample word into the blank document. Verify the exact proposal inline before any input. Repeat separately for Dismiss, switching threads, waiting over 45 seconds and cancelling the native dialog after ⌘Return. Each must leave the document untouched. With Accessibility allowed, approve a fresh proposal once and check the intended document receives the word exactly once.
 
-## Before distributing a Mac binary
+## Build the disk image
 
-The default package is ad hoc signed. The build script accepts `OPENDIVE_SIGN_IDENTITY` for hardened runtime signing with a timestamp. It does not notarize or staple the app.
+Use a clean checkout of the revision you plan to tag. Run this on the target Mac with Python 3, a stable rustup toolchain with Clippy and rustfmt, and the Xcode Command Line Tools. No Apple account or GitHub access is required for this local preview build.
 
-- [ ] Verify [third-party notices](../THIRD_PARTY.md) and include the full license texts required for the packaged dependency versions.
-- [ ] Obtain explicit authorization for the Apple team, Developer ID Application identity and submission to Apple. Verify the signed candidate, notarization acceptance and stapled ticket. Repackage the stapled app, regenerate the ZIP checksum and test the final download with Gatekeeper on a clean Mac. Never bypass a warning to count a pass.
-- [ ] Stop for an unverified required path, unexpected data transfer, stale approval, wrong target, failed signature or checksum, or blocked first launch. Record the blocker and retest the corrected candidate. Obtain separate approval before publishing.
+```sh
+OPENDIVE_SIGN_IDENTITY='' bash scripts/mac-dmg.sh
+```
+
+The script runs the native checks, generates [dependency notices](../THIRD_PARTY.md) before signing, and builds a compressed, read-only DMG. It mounts the image, checks the Applications shortcut, copies the app into a temporary folder, ejects the disk, verifies the copy and launches its isolated smoke test. The DMG and matching `.dmg.sha256` file land in `dist/release`. Nothing is uploaded. Python is only used to assemble notices.
+
+- [ ] Check the version against Cargo.toml, verify the target chip and inspect the notices. Run `shasum -a 256 -c openDive-0.1.0-mac-arm64.dmg.sha256` in `dist/release`, adjusting the filename for the version and chip.
+- [ ] Stop for a broken image, failed signature integrity check, wrong target, unexpected data, stale approval, failed smoke test or checksum mismatch. Fix the candidate and repeat the checks.
+
+## Publish a preview
+
+- [ ] Confirm approval for the target repository, tag and binary. Wait for CI on the release revision. Keep the app, DMG and checksum out of Git.
+- [ ] For an ad hoc build, label the GitHub release as a prerelease. Disclose the missing Developer ID and notarization, the possible first-open block, and the limits of testing in the release notes. Link to [Apple’s guidance](https://support.apple.com/en-us/102445). Local launch does not verify Gatekeeper acceptance of a download.
+- [ ] Attach the DMG and its checksum to a draft release targeting the tested commit. Compare both uploaded files with the local originals before publishing. Verify the public README button downloads the same bytes without authentication. Use the versioned release URL for previews.
+- [ ] If a published image is incorrect, stop advertising it, notify users on the release page and issue a corrected version under a new tag. Never silently replace published binaries.
+
+## Developer ID distribution
+
+For a standard first launch, obtain authorization for the Apple team, Developer ID Application identity and submission to Apple. The build script accepts `OPENDIVE_SIGN_IDENTITY` for hardened runtime signing with a timestamp. It does not sign the DMG, submit to Apple or staple a ticket.
+
+- [ ] Verify the Developer ID signature, notarization acceptance and stapled ticket. Recompute the checksum after all packaging and stapling changes.
+- [ ] Test the final downloaded DMG and app with Gatekeeper on a clean Mac. A blocked first launch fails this check. Never bypass a warning to count a pass.

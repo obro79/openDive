@@ -1,4 +1,4 @@
-# Third-party notices for the openDive source preview
+# Third-party notices for openDive
 
 openDive began with [Opensky](https://github.com/saadkamal/opensky). Copyright (c) 2026 Saad Kamal and Opensky contributors. The [MIT license](LICENSE) retains the original notice and terms.
 
@@ -51,6 +51,16 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## Before distributing a binary
+## GPUI Component artwork
 
-These source notices cover selected assets. Review the full dependency tree for the exact target and features in [Cargo.lock](Cargo.lock), including transitive dependencies and embedded resources. Check the entire icon bundle, including the GitHub mark and window controls, even when the interface never displays them. Collect applicable license texts, attributions and NOTICE files, then verify they accompany the final distribution.
+Copyright 2024 - 2025 Longbridge <https://longbridge.com> and GPUI Component contributors. The bundled GPUI Component Assets collection includes resizing and window controls and an unused GitHub logo. The [GitHub mark](https://brand.github.com/foundations/logo) belongs to GitHub, Inc. openDive is independent of GitHub and has no GitHub endorsement.
+
+## Mac distribution
+
+Include this file, LICENSE and ThirdPartyNotices.txt in the app resources before signing. Generate the latter with the same native Rust toolchain and default features as the build. This packaging step uses Python 3 and Cargo. The installed app requires neither.
+
+```sh
+bash scripts/mac-notices.sh dist/notices/ThirdPartyNotices.txt
+```
+
+The generator combines the locked target's normal and build dependencies with the Rust standard library notices. It collects published crate texts and supplements missing terms using manifest licenses and upstream notices. The supplemental files are from [Taffy](https://github.com/DioxusLabs/taffy/blob/599b1b7d7410d97e13bafc4c01fbe6d7a9cf060a/LICENSE.md) and [objc2](https://github.com/madsmtm/objc2/blob/d7d2fa23ceaa5e6096c923b081040e5d81b3b9df/LICENSE.md). Review fallbacks, artwork and any changed license terms on dependency updates.

@@ -1,6 +1,6 @@
 # Mac validation record
 
-Local source preview 0.1.0 on macOS 26.7.3, arm64, with Rust 1.100.1. This record covers the local build. Remote CI and distribution have separate checks.
+Local preview 0.1.0 on macOS 26.7.3, arm64, with Rust 1.100.1. This record covers the local build. Remote CI and distribution have separate checks.
 
 ## Automated checks
 
@@ -21,6 +21,12 @@ After building the app, install FFmpeg with the `palettegen` and `paletteuse` fi
 
 Inspect `dist/demos/commands.gif` and `dist/demos/models.gif` before copying them to `docs/native/`. Frames and timing manifests remain in the ignored `dist/demos/` directory. Add `--compact` to a screenshot run to test the 740 × 520 minimum window size.
 
+## Disk image preview
+
+On Apple silicon, `bash scripts/mac-dmg.sh` passed the native checks and packaged the 0.1.0 DMG with an Applications shortcut. The script mounted the image read-only, copied the app out, ejected the volume, compared the executable and notices, verified the ad hoc signature and launched the copy in an isolated home directory. All 529 dependency entries in the bundled notice file had text references. The Rust standard library notices are also included.
+
+**Gatekeeper rejected the app** during a separate `spctl --assess --type execute` check. The preview has no Developer ID signature or Apple notarization. The isolated smoke test runs the executable directly and does not exercise first open from Finder. See [installation help](getting-started.md#install-the-mac-preview) and [release checks](launch.md#build-the-disk-image).
+
 ## Local performance sample
 
 `bash scripts/mac-profile.sh` measured three consecutive launches of the packaged executable after the verification run. Times start at Rust's `main` and end at the first GPUI frame callback. They exclude the OS loader, interactive setup, live model latency and user permission prompts.
@@ -31,7 +37,7 @@ Inspect `dist/demos/commands.gif` and `dist/demos/models.gif` before copying the
 | 2 | 164 ms | 0.38 s | 95.89 MiB |
 | 3 | 160 ms | 0.40 s | 96.11 MiB |
 
-The three runs averaged 164.7 ms to the first frame and peaked at 96.11 MiB RSS. The app bundle contained 17,356,009 bytes of files and the ZIP contained 7,229,953 bytes. The earlier Electron bundle used 277,064 KiB on disk and this preview used 16,960 KiB as measured by `du -sk` on the same Mac. Feature coverage differs. The comparison measures disk usage only.
+The three runs averaged 164.7 ms to the first frame and peaked at 96.11 MiB RSS. The original local bundle, before adding full notices for distribution, contained 17,356,009 bytes of files and the ZIP contained 7,229,953 bytes. The earlier Electron bundle used 277,064 KiB on disk and this preview used 16,960 KiB as measured by `du -sk` on the same Mac. Feature coverage differs. The comparison measures disk usage only.
 
 ## Still to verify
 

@@ -1,6 +1,23 @@
 # Getting started on Mac
 
-After [building openDive](../README.md#build-for-mac), open `dist/native/openDive.app`. With **On this Mac** selected, type `open downloads` and press **Return**. Finder should open Downloads. This works offline without an account or Accessibility access.
+## Install the Mac preview
+
+The [openDive 0.1.0 disk image](https://github.com/obro79/openDive/releases/download/v0.1.0/openDive-0.1.0-mac-arm64.dmg) runs on Apple silicon Macs with macOS 14 or later. Choose **Apple menu → About This Mac** to check your chip and macOS version. There’s no Intel download. You can also [build from source](../README.md#build-for-mac).
+
+1. Download the DMG from [openDive on GitHub](https://github.com/obro79/openDive/releases/tag/v0.1.0). To check the download, compare the result of the following command with the SHA-256 in the release notes.
+
+   ```sh
+   shasum -a 256 ~/Downloads/openDive-0.1.0-mac-arm64.dmg
+   ```
+
+2. Open the DMG in Finder and drag **openDive** onto **Applications**. Eject the disk image.
+3. Open **Applications → openDive**. This preview has an ad hoc signature. It lacks Developer ID signing and Apple notarization. Gatekeeper rejected it in our assessment, so expect a first-open block.
+
+If you see a developer verification alert, read [Apple’s guidance on opening downloaded apps](https://support.apple.com/en-us/102445). If you trust the source and the checksum matches, look for **Open Anyway** under **System Settings → Privacy & Security** after trying to launch. If your Mac reports damage or malware, or the checksum differs, stop. A checksum can confirm the file matches the release. It can’t establish who made the app.
+
+## Try a local command
+
+With **On this Mac** selected, type `open downloads` and press **Return**. Finder should open Downloads. This works offline without an account or Accessibility access.
 
 While openDive is running, press **Control–Option–Space** (⌃⌥Space) to show or hide it. If the footer says **Shortcut unavailable**, quit any second copy, check for another app using those keys and reopen openDive.
 
