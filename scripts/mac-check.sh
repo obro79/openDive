@@ -14,4 +14,5 @@ export CARGO_BUILD_JOBS="${CARGO_BUILD_JOBS:-4}"
 cargo fmt --check
 cargo clippy --release --locked --all-targets -- -D warnings
 cargo test --release --locked
+cargo test --release --locked --example plot
 "$root/scripts/mac-build.sh" --smoke

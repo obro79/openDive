@@ -28,6 +28,8 @@ jobs:
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          # mac-dmg.sh remaps build paths after the cache action computes its key.
+          key: mac-dmg-remap-v1
           cache-bin: false
           save-if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
       - name: Check Rust and test the app from the ZIP and DMG
