@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-<defs><linearGradient id="sky" x2=".8" y2="1"><stop stop-color="#66d7ff"/><stop offset=".55" stop-color="#268bff"/><stop offset="1" stop-color="#3844df"/></linearGradient></defs>
-<rect width="128" height="128" rx="32" fill="url(#sky)"/>
-<path fill="#fff" d="M18 87 65 29q4-5 7 1l37 57-38-24z"/>
-<path fill="#b8ebff" d="m38 95 33-24 23 17-24-6z"/>
-</svg>
+<defs><linearGradient id="water" x1=".2" y1="0" x2=".8" y2="1"><stop stop-color="#368dfd"/><stop offset=".65" stop-color="#115be6"/><stop offset="1" stop-color="#143fc2"/></linearGradient></defs>
+<rect width="128" height="128" rx="31" fill="url(#water)"/>
+<g transform="rotate(-11 64 64)" fill="#fff">
+<path d="M20 39q26-4 41 21C77 33 93 30 110 30q-9 26-35 47-12 10-23 0Q33 61 20 39Z"/>
+<path d="M25 76q11-3 25 7c11 8 18 8 29 0q13-10 24-7-6 5-14 14c-17 19-33 19-50 0Q31 81 25 76Z" opacity=".82"/>
+</g></svg>

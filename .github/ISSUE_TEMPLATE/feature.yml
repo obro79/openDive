@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest an improvement for the native macOS app.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include private prompts, screenshots, API keys, or personal data.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What macOS workflow is difficult today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe the outcome, including any privacy or permission implications.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: What workarounds or alternatives have you considered?

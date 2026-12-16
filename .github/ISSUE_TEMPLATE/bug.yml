@@ -1,39 +1,23 @@
 name: Bug report
-description: Share a command I can try and what happened on your desktop.
+description: Report a reproducible issue in the native macOS app.
 body:
   - type: markdown
     attributes:
       value: |
-        Please use sample data and remove private prompts, screenshots and keys.
-        [Report security issues privately](https://github.com/saadkamal/opensky/security/advisories/new).
+        Remove private prompts, screenshots, API keys, and personal data.
+        Report security issues privately through the repository's security policy.
   - type: input
     id: environment
     attributes:
-      label: Which version of Opensky and which desktop are you using?
-      description: Include your OS, processor architecture, desktop session and display scale if you know them.
-      placeholder: Opensky 0.6.0, Omarchy, x64, Hyprland, one display at 125%
+      label: App and macOS version
+      description: Include the openDive version, macOS version, and Apple silicon or Intel.
+      placeholder: openDive 0.1.0, macOS 15.4, Apple silicon
     validations:
       required: true
-  - type: dropdown
-    id: connection
-    attributes:
-      label: Which connection were you using?
-      options:
-        - Built-in command
-        - ChatGPT subscription · Codex
-        - Gemini Live · Google AI Studio
-        - Gemini Live · OpenRouter
-        - OpenAI API · Realtime
-        - OpenRouter API
-        - Vercel AI Gateway
-        - MonstarX Studio
-        - Ollama
-        - MiniCPM Live
-        - Other or unknown
   - type: textarea
     id: steps
     attributes:
       label: What did you try and what happened?
-      description: Include a safe example, what you expected, any error message and whether Stop worked.
+      description: Include safe reproduction steps, expected behavior, actual behavior, and any error text.
     validations:
       required: true
