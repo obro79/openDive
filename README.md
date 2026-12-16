@@ -10,12 +10,16 @@ Open the DMG, drag **openDive** to **Applications**, then launch it from there. 
 
 [Build from source](#build-for-mac) · [Connect a model](#connect-a-model) · [Keyboard shortcuts](docs/native/shortcuts.jpg) · [Contribute](CONTRIBUTING.md)
 
+## 5,807 points. One diving cat.
+
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/native/review.jpg">
-  <img src="docs/native/commands.gif" width="100%" alt="Search for the Type command, edit a message, check the proposed text and destination, then dismiss the action.">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/native/deep-dive.png">
+  <img src="docs/native/deep-dive.gif" width="100%" alt="An offline replay of openDive parsing coordinates as a tabby cat in a brass diving helmet takes shape in Excalidraw.">
 </picture>
 
-*The command picker and action review in the Mac app. This demo uses sample text and a simulated TextEdit destination.*
+[Download the editable drawing](https://github.com/obro79/openDive/raw/refs/heads/main/examples/deep-dive.excalidraw) · [Run the Rust example](examples/README.md)
+
+This offline example turns openDive’s parsed coordinates into 333 editable Excalidraw shapes. The GIF replays the exported artwork. No desktop clicks are sent.
 
 ## Build for Mac
 
@@ -31,6 +35,13 @@ open dist/native/openDive.app
 The script builds and signs a local copy. The app uses GPUI, Metal and objc2, with no Electron, browser runtime or Node dependency.
 
 ## Try it in a minute
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/native/review.jpg">
+  <img src="docs/native/commands.gif" width="100%" alt="Search for the Type command, edit a message, check the proposed text and destination, then dismiss the action.">
+</picture>
+
+*The command picker and action review in the Mac app. This demo uses sample text and a simulated TextEdit destination.*
 
 With **On this Mac** selected, press **⌘1** and then **Return**. Finder opens Downloads. Press **⌃⌥Space** to bring openDive back.
 
