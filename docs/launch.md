@@ -18,7 +18,7 @@ OPENDIVE_SIGN_IDENTITY='' bash scripts/mac-check.sh &&
 ## Exercise the GPUI window
 
 - [ ] Press ⌘N and type immediately in the centered composer. In local mode send `open calculator`. Check that the composer stays below the transcript while scrolling and resizing in light and dark appearances.
-- [ ] Create a second thread. Toggle recents with ⌘B, find the first thread with ⌘K and verify its transcript. Open the model picker with ⇧⌘M, change the selection and check the displayed destination. Press Esc to close a panel and ⌘L to resume typing.
+- [ ] Create a second thread. Collapse Recent with its chevron, toggle the sidebar with ⌘B, find the first thread with ⌘K and verify its transcript. Open the model picker with ⇧⌘M, change the selection and check the displayed destination. Press Esc to close a panel and ⌘L to resume typing.
 
 ## Test consent and recovery
 

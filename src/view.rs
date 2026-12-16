@@ -7,6 +7,7 @@ impl AssetSource for Artwork {
     fn load(&self, path: &str) -> Result<Option<Cow<'static, [u8]>>> {
         let bytes: &'static [u8] = match path {
             "icons/insert.svg" => include_bytes!("../assets/insert.svg"),
+            "icons/keyboard.svg" => include_bytes!("../assets/keyboard.svg"),
             "icons/dive.svg" => include_bytes!("../assets/dive.svg"),
             "icons/mic.svg" => include_bytes!("../assets/mic.svg"),
             "icons/edit.svg" => include_bytes!("../assets/edit.svg"),
@@ -46,17 +47,17 @@ impl Palette {
         );
         let c = |d, l| rgb(if dark { d } else { l });
         Self {
-            canvas: c(0x1b1b1e, 0xffffff),
-            rail: c(0x121214, 0xf3f3f5),
-            surface: c(0x252529, 0xffffff),
+            canvas: c(0x191a1e, 0xffffff),
+            rail: c(0x111216, 0xf3f3f5),
+            surface: c(0x24252b, 0xffffff),
             text: c(0xf2f2f4, 0x1d1d22),
             muted: c(0xb5b5be, 0x52525d),
             hint: c(0xa2a2ac, 0x63636d),
             line: c(0x303034, 0xe7e7eb),
             stroke: c(0x55555e, 0xc5c5cd),
             hover: c(0x303035, 0xededf1),
-            selected: c(0x34343b, 0xe7e7ed),
-            accent: c(0x87b3ff, 0x195ed1),
+            selected: c(0x31333c, 0xe7e7ed),
+            accent: c(0x8bb8ff, 0x195ed1),
             alert: c(0xff958d, 0xb9342b),
         }
     }
@@ -142,6 +143,18 @@ fn primary(
         .hover(move |s| s.bg(p.muted).text_color(p.canvas))
         .child(t)
 }
+fn keycap(keys: &'static str, p: Palette) -> Div {
+    label(keys, 11.5, p.muted)
+        .min_w(px(22.))
+        .text_center()
+        .px(px(6.))
+        .py(px(1.))
+        .bg(p.rail)
+        .border_1()
+        .border_color(p.line)
+        .rounded(px(5.))
+}
+
 fn provider(i: usize) -> (&'static str, &'static str, &'static str) {
     match i {
         1 => ("chat", "ChatGPT", "Use your Codex sign-in"),
@@ -301,6 +314,17 @@ impl Dive {
         }
         rail.child(threads)
             .child(
+                click("shortcuts", Intent::Panel(Panel::Shortcuts), p, cx)
+                    .px(px(9.))
+                    .h(px(34.))
+                    .flex_none()
+                    .gap(px(10.))
+                    .child(icon("keyboard", 16.).text_color(p.muted))
+                    .child("Shortcuts")
+                    .child(space())
+                    .child(label("⇧⌘/", 12., p.hint)),
+            )
+            .child(
                 click("settings", Intent::Panel(Panel::Settings), p, cx)
                     .px(px(9.))
                     .h(px(34.))
@@ -364,8 +388,15 @@ impl Dive {
             .rounded(px(18.))
             .bg(p.surface)
             .border_1()
-            .border_color(if focused { p.stroke } else { p.line })
-            .shadow_md()
+            .border_color(if focused {
+                Rgba {
+                    a: 0.58,
+                    ..p.accent
+                }
+            } else {
+                p.stroke
+            })
+            .shadow_sm()
             .p(px(11.))
             .gap(px(8.));
         if self.screen {
@@ -418,20 +449,40 @@ impl Dive {
                         .track_scroll(&self.attach_anchor)
                         .when(self.panel == Panel::Attach, |s| s.bg(p.hover)),
                     )
+                    .when(!self.dictating && !pending, |s| {
+                        let badge = match self.draft_kind {
+                            Draft::Local => Some(("window", "Runs locally")),
+                            Draft::Review => Some(("shield", "Review first")),
+                            _ => None,
+                        };
+                        if let Some((glyph, text)) = badge {
+                            s.child(
+                                row()
+                                    .gap(px(5.))
+                                    .pl(px(3.))
+                                    .flex_none()
+                                    .child(icon(glyph, 14.).text_color(p.accent))
+                                    .child(label(text, 12., p.accent)),
+                            )
+                        } else {
+                            s
+                        }
+                    })
                     .child(space())
                     .child(
                         click("picker", Intent::Panel(Panel::Models), p, cx)
                             .track_scroll(&self.model_anchor)
                             .h(px(30.))
                             .px(px(8.))
-                            .max_w(px(235.))
+                            .min_w_0()
+                            .max_w(relative(0.48))
                             .gap(px(6.))
                             .text_size(px(12.5))
                             .text_color(p.muted)
                             .font_weight(FontWeight::MEDIUM)
                             .when(self.panel == Panel::Models, |s| s.bg(p.hover))
                             .child(icon(provider(self.provider_index()).0, 15.).text_color(p.muted))
-                            .child(div().truncate().child(model))
+                            .child(div().min_w_0().truncate().child(model))
                             .child(icon("chevron-down", 12.).text_color(p.muted))
                             .tooltip(|w, cx| Tooltip::new("Choose a model   ⇧⌘M").build(w, cx)),
                     )
@@ -525,40 +576,90 @@ impl Dive {
             })
     }
     fn empty(&self, p: Palette, w: &Window, cx: &Context<Self>) -> impl IntoElement {
-        let compact = w.viewport_size().height < px(604.) || self.long_draft || self.screen;
-        let mut suggestions = col().w_full().max_w(px(630.)).mt(px(22.)).px(px(5.));
-        for (i, (glyph, title, action)) in [
-            ("folder", "Open my Downloads folder", Intent::Example(0)),
-            ("window", "Switch to the next tab", Intent::Example(1)),
-            (
-                "commands",
-                "Explore commands",
-                Intent::Panel(Panel::Commands),
-            ),
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            if i > 0 {
-                suggestions = suggestions.child(div().mx(px(9.)).h(px(1.)).bg(p.line));
+        let short = w.viewport_size().height < px(604.);
+        let compact = short || self.long_draft || self.screen;
+        let local = self.config.provider == Provider::Local;
+        let mut underneath = col().w_full().max_w(px(630.)).mt(px(16.)).px(px(5.));
+        if !self.can_send && !self.screen && !self.dictating {
+            let starters = self.starters();
+            for (i, (glyph, title, action, keys)) in [
+                (starters[0].0, starters[0].1, Intent::Starter(0), "⌘1"),
+                (starters[1].0, starters[1].1, Intent::Starter(1), "⌘2"),
+                (
+                    "commands",
+                    "Browse commands",
+                    Intent::Panel(Panel::Commands),
+                    "⌘/",
+                ),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                if i > 0 {
+                    underneath = underneath.child(div().mx(px(9.)).h(px(1.)).bg(p.line));
+                }
+                underneath = underneath.child(
+                    click(("starter", i), action, p, cx)
+                        .w_full()
+                        .h(px(40.))
+                        .px(px(9.))
+                        .gap(px(11.))
+                        .text_size(px(13.5))
+                        .text_color(p.muted)
+                        .child(icon(glyph, 16.).text_color(p.muted))
+                        .child(title)
+                        .child(space())
+                        .child(keycap(keys, p)),
+                );
             }
-            suggestions = suggestions.child(
-                click(("starter", i), action, p, cx)
-                    .w_full()
-                    .h(px(40.))
-                    .px(px(9.))
-                    .gap(px(11.))
-                    .text_size(px(13.))
-                    .text_color(p.muted)
-                    .child(icon(glyph, 15.).text_color(p.hint))
-                    .child(title)
-                    .child(space())
-                    .when_else(
-                        i == 2,
-                        |s| s.child(label("⌘/", 12., p.hint)),
-                        |s| s.child(icon("insert", 14.).text_color(p.hint)),
-                    ),
-            );
+        } else if !self.dictating && self.error.is_none() {
+            if self.draft_kind == Draft::Question && local {
+                underneath = underneath.child(
+                    click("choose-model", Intent::Panel(Panel::Models), p, cx)
+                        .px(px(9.))
+                        .h(px(34.))
+                        .gap(px(8.))
+                        .child(icon("insert", 15.).text_color(p.accent))
+                        .child(label("Choose a model for questions", 13., p.accent))
+                        .child(space())
+                        .child(keycap("⇧⌘M", p)),
+                );
+            } else if self.can_send {
+                let hint = match self.draft_kind {
+                    Draft::Local if self.screen => "Run locally without the image",
+                    Draft::Review if self.screen => "Review without the image",
+                    Draft::Local => "Run command",
+                    Draft::Review => "Preview action",
+                    Draft::Invalid => "Check input",
+                    _ if self.screen => "Review screen sharing",
+                    _ => "Send",
+                };
+                underneath = underneath.child(
+                    row()
+                        .h(px(28.))
+                        .gap(px(6.))
+                        .px(px(6.))
+                        .when_else(
+                            self.draft_kind == Draft::Question,
+                            |s| {
+                                s.child(keycap("⇧↩", p))
+                                    .child(label("New line", 12., p.hint))
+                            },
+                            |s| {
+                                s.child(
+                                    click("other-command", Intent::Panel(Panel::Commands), p, cx)
+                                        .px(px(4.))
+                                        .h(px(26.))
+                                        .child(keycap("⌘/", p))
+                                        .child(label("Commands", 12., p.muted)),
+                                )
+                            },
+                        )
+                        .child(space())
+                        .child(label(hint, 12., p.muted))
+                        .child(keycap("↩", p)),
+                );
+            }
         }
         col()
             .flex_1()
@@ -566,23 +667,28 @@ impl Dive {
             .items_center()
             .justify_center()
             .px(px(32.))
-            .pb(px(if compact { 8. } else { 14. }))
+            .pb(px(if compact { 8. } else { 28. }))
+            .when(!compact, |s| s.child(mark(49., p)).child(div().h(px(10.))))
             .child(
                 row()
-                    .mb(px(if compact { 16. } else { 25. }))
-                    .gap(px(11.))
-                    .child(mark(if compact { 30. } else { 36. }, p))
+                    .gap(px(9.))
+                    .mb(px(if compact { 18. } else { 24. }))
+                    .when(compact, |s| s.child(mark(30., p)))
                     .child(
                         label(
-                            "What can I help with?",
-                            if compact { 24. } else { 28. },
+                            if local {
+                                "What should your Mac do?"
+                            } else {
+                                "What can I help with?"
+                            },
+                            if compact { 23. } else { 27. },
                             p.text,
                         )
                         .font_weight(FontWeight::SEMIBOLD),
                     ),
             )
             .child(self.composer(p, w, cx))
-            .when(!compact || !self.can_send, |s| s.child(suggestions))
+            .child(underneath.when(!self.long_draft && !self.screen, |s| s.h(px(122.))))
     }
     fn transcript(&self, p: Palette, w: &Window, cx: &Context<Self>) -> impl IntoElement {
         let mut turns = col().w_full().max_w(px(630.)).gap(px(20.)).py(px(23.));
@@ -651,7 +757,15 @@ impl Dive {
                             .gap(px(7.))
                             .text_color(p.muted)
                             .child(icon("shield", 16.).text_color(p.accent))
-                            .child("Review action"),
+                            .child(
+                                label("Review action", 13., p.muted)
+                                    .font_weight(FontWeight::MEDIUM),
+                            )
+                            .child(space())
+                            .when_some(r.destination.clone(), |s, app| {
+                                s.child(icon("window", 14.).text_color(p.hint))
+                                    .child(label(app, 12.5, p.text).max_w(relative(0.5)).truncate())
+                            }),
                     )
                     .child(
                         label(actions::describe(&r.action), 15., p.text)
@@ -667,11 +781,16 @@ impl Dive {
                                 click("reject", Intent::Decline, p, cx)
                                     .h(px(31.))
                                     .px(px(10.))
-                                    .child("Dismiss"),
+                                    .child("Dismiss")
+                                    .child(label("Esc", 11.5, p.hint)),
                             )
-                            .child(primary("allow", "Review…", Intent::Review, p, cx).tooltip(
-                                |w, cx| Tooltip::new("Review in macOS   ⌘↩").build(w, cx),
-                            )),
+                            .child(
+                                primary("allow", "Review…", Intent::Review, p, cx)
+                                    .child(label("⌘↩", 11.5, p.canvas))
+                                    .tooltip(|w, cx| {
+                                        Tooltip::new("Review in macOS   ⌘↩").build(w, cx)
+                                    }),
+                            ),
                     ),
             );
         }
@@ -814,6 +933,70 @@ impl Dive {
                     .child(primary("save", "Save connection", Intent::Save, p, cx)),
             )
     }
+    fn shortcut_table(&self, p: Palette, compact: bool) -> impl IntoElement {
+        let mut list = col()
+            .id("shortcut-table")
+            .min_h_0()
+            .overflow_y_scroll()
+            .px(px(5.));
+        for (section, bindings) in [
+            (
+                "Navigation",
+                &[
+                    (
+                        if self.shortcut {
+                            "Show or hide openDive"
+                        } else {
+                            "Global shortcut unavailable"
+                        },
+                        "⌃⌥Space",
+                    ),
+                    ("New thread", "⌘N"),
+                    ("Search threads and drafts", "⌘K"),
+                    ("Toggle sidebar", "⌘B"),
+                    ("Focus composer", "⌘L"),
+                ][..],
+            ),
+            (
+                "Composer",
+                &[
+                    ("Insert a starter in an empty thread", "⌘1 / ⌘2"),
+                    ("Browse commands", "⌘/"),
+                    ("Choose a model", "⇧⌘M"),
+                    ("Connection settings", "⌘,"),
+                    ("Send", "Return"),
+                    ("New line", "⇧Return"),
+                ][..],
+            ),
+            (
+                "Review",
+                &[
+                    ("Review an action or save settings", "⌘Return"),
+                    ("Dismiss, stop or hide", "Esc"),
+                ][..],
+            ),
+        ] {
+            list = list.child(
+                label(section, 12., p.hint)
+                    .font_weight(FontWeight::MEDIUM)
+                    .mt(px(if compact { 5. } else { 11. }))
+                    .mb(px(if compact { 1. } else { 5. }))
+                    .flex_none(),
+            );
+            for &(title, keys) in bindings {
+                list = list.child(
+                    row()
+                        .h(px(if compact { 24. } else { 30. }))
+                        .flex_none()
+                        .child(label(title, 13.5, p.text))
+                        .child(space())
+                        .child(keycap(keys, p)),
+                );
+            }
+        }
+        list
+    }
+
     fn overlay(&self, p: Palette, w: &Window, cx: &Context<Self>) -> AnyElement {
         if matches!(self.panel, Panel::Models | Panel::Attach) {
             let models = self.panel == Panel::Models;
@@ -896,19 +1079,37 @@ impl Dive {
                 .into_any_element();
         }
         let settings = self.panel == Panel::Settings;
+        let shortcuts = self.panel == Panel::Shortcuts;
+        let centered = settings || shortcuts;
         let mut body = col()
             .id("panel")
             .occlude()
-            .w(px(if settings { 480. } else { 556. }))
-            .max_h(w.viewport_size().height - px(if settings { 56. } else { 110. }))
+            .w(px(if centered { 480. } else { 556. }))
+            .max_h(w.viewport_size().height - px(if centered { 56. } else { 110. }))
             .rounded(px(16.))
             .bg(p.surface)
             .shadow_lg()
-            .p(px(if settings { 16. } else { 8. }))
+            .p(px(if centered { 16. } else { 8. }))
             .gap(px(8.))
             .on_click(|_, _, cx| cx.stop_propagation());
         let close = tool("dismiss", "close", "Close   Esc", Intent::Focus, p, cx);
-        if settings {
+        if shortcuts {
+            body = body
+                .child(
+                    row()
+                        .flex_none()
+                        .gap(px(9.))
+                        .pl(px(4.))
+                        .child(icon("keyboard", 19.).text_color(p.accent))
+                        .child(
+                            label("Keyboard shortcuts", 17., p.text)
+                                .font_weight(FontWeight::SEMIBOLD),
+                        )
+                        .child(space())
+                        .child(close),
+                )
+                .child(self.shortcut_table(p, w.viewport_size().height < px(635.)));
+        } else if settings {
             body = body
                 .child(
                     row()
@@ -1050,7 +1251,7 @@ impl Dive {
         }
         row()
             .id("backdrop")
-            .when(!settings, |s| {
+            .when(!centered, |s| {
                 s.items_start()
                     .pt((w.viewport_size().height * 0.12).min(px(85.)))
             })

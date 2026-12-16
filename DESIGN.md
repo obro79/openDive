@@ -1,19 +1,17 @@
 # openDive for macOS
 
-## Start a request
+## Colors
 
-A new thread puts keyboard focus in the center composer. The two examples below it fill the draft for editing. The third row opens command search. Match the name and literal command, keep the search field fixed as results change and show one active row for the keyboard and pointer. Return opens an editable example. A pre-existing draft stays in Recents. After sending, the composer moves below a scrollable conversation and stays in reach.
+Follow system appearance. Use #191A1E or #FFFFFF for the work area and #111216 or #F3F3F5 for the sidebar. Blue (#8BB8FF or #195ED1) marks focus and reviewed actions. Reserve red for recording and errors. Tint every GPUI SVG explicitly. Keep ocean artwork in project materials.
 
-The sidebar keeps search beside the app name. Recent appears once there is a thread to revisit. The compact model list opens at the model button. Connection details and advanced options live in Settings.
+## Typography
 
-## Visual language
+Use system text in one 630 pt column. Set the empty heading at 27 pt semibold, the composer at 15 pt, replies at 14 pt and shortcuts at 12 pt. Use short labels and the exact command in review.
 
-Use system text and one reading column. Keep the sidebar quieter than the main surface, with a single selection and muted shortcut hints. Use a consistent outline weight for controls. Every SVG needs its own explicit tint in GPUI.
+## Components
 
-Use openDive blue for the dive mark, keyboard focus and selected controls. Use red for recording or errors. Support both system appearances. The ocean illustration belongs in project artwork. Keep the work area free of wallpaper.
+Focus the centered composer on arrival. The first two starters fill an empty draft. Browse commands filters names and commands, with one active row for pointer and keyboard. Preserve existing drafts in Recents. Pin the composer below the transcript after sending.
 
-## Feedback and review
+Keep the model picker at its button and connection details in Settings. Show the destination and one-shot screen state. Distinguish immediate local commands from proposals before sending. Show the target when known and require separate native approval. Return alone never approves a proposal.
 
-Keep permission and setup errors next to the input that needs attention. Keep the destination visible in the composer. Screen attachments apply to one request. Show a proposed action verbatim before opening the native confirmation dialog. Never make Return the final approval key.
-
-The keyboard path, light and dark screenshots, and packaged checks are documented in the [validation record](docs/validation.md).
+Check the 740 × 520 window and both appearances with the [Mac verification steps](docs/validation.md).

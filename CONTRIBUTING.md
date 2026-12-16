@@ -22,6 +22,19 @@ bash scripts/mac-build.sh
 
 The build script writes its artifacts under `dist/native`. It does not publish a release.
 
+## Find your way around
+
+| Source | Responsibility |
+| --- | --- |
+| [main](src/main.rs), [view](src/view.rs), [menu](src/menu.rs) | GPUI window, keyboard input, layout and macOS menus |
+| [session](src/session.rs), [assistant](src/assistant.rs) | Thread context, connection validation and proposal review |
+| [models](src/models.rs) | Codex, Chat Completions and Ollama transports |
+| [actions](src/actions.rs), [mac](src/mac.rs) | Command grammar, target checks, input events and global shortcut |
+| [capture](src/capture.rs), [dictation](src/dictation.rs) | ScreenCaptureKit, AVAudioEngine and Speech bindings |
+| [smoke](src/smoke.rs) | Packaged-window checks using synthetic data |
+
+[Design guide](DESIGN.md) · [Package validation](docs/validation.md) · [Release checklist](docs/launch.md)
+
 ## Working agreements
 
 - Keep each pull request narrow and explain the user-facing change, the macOS version tested, and any validation you could not run.

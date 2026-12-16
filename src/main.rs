@@ -16,7 +16,7 @@ use opendive::{
     assistant::{self, Provider, Settings},
     models,
 };
-use session::{Conversation, Review, Role};
+use session::{Conversation, Draft, Review, Role};
 use std::{
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -72,6 +72,7 @@ enum Panel {
     Chat,
     Search,
     Commands,
+    Shortcuts,
     Models,
     Settings,
     Attach,
@@ -89,6 +90,7 @@ enum Intent {
     Save,
     Access,
     Example(usize),
+    Starter(usize),
     Screen,
     Mic,
     Send,
@@ -125,6 +127,7 @@ struct Dive {
     shortcut: bool,
     access: bool,
     can_send: bool,
+    draft_kind: Draft,
     long_draft: bool,
     model_anchor: ScrollHandle,
     attach_anchor: ScrollHandle,
@@ -144,6 +147,14 @@ fn focus(input: &Entity<InputState>, w: &mut Window, cx: &mut App) {
     input.update(cx, |s, cx| s.focus(w, cx));
 }
 
+fn empty_prompt(provider: &Provider) -> &'static str {
+    if *provider == Provider::Local {
+        "Type a command or use the microphone"
+    } else {
+        "Ask a question or give a Mac command"
+    }
+}
+
 impl Dive {
     fn new(w: &mut Window, cx: &mut Context<Self>, smoke: bool) -> Self {
         let config: Settings = if smoke {
@@ -158,7 +169,7 @@ impl Dive {
         let prompt = cx.new(|cx| {
             InputState::new(w, cx)
                 .auto_grow(2, 6)
-                .placeholder("Ask a question or give a Mac command")
+                .placeholder(empty_prompt(&config.provider))
         });
         let query = cx.new(|cx| InputState::new(w, cx).placeholder("Search threads"));
         let endpoint = cx.new(|cx| InputState::new(w, cx).placeholder("https://api.openai.com/v1"));
@@ -169,16 +180,17 @@ impl Dive {
                 .placeholder("Provider API key")
         });
         cx.subscribe(&prompt, |s, field, ev: &InputEvent, cx| {
-            // The editor redraws its own caret. Invalidate the transcript only
-            // when the button or an error actually needs to change.
+            // Redraw the surrounding view only on changes to the action hint,
+            // composer layout or error state. The editor draws its own caret.
             if matches!(ev, InputEvent::Change) {
                 let draft = field.read(cx).value();
-                let active = !draft.trim().is_empty();
+                let kind = Draft::classify(&draft);
                 let long = draft.len() > 110 || draft.lines().count() > 2;
                 let cleared = s.panel == Panel::Chat && s.error.take().is_some();
-                if active != s.can_send || long != s.long_draft || cleared {
+                if kind != s.draft_kind || long != s.long_draft || cleared {
+                    s.draft_kind = kind;
                     s.long_draft = long;
-                    s.can_send = active;
+                    s.can_send = kind != Draft::Empty;
                     cx.notify();
                 }
             } else if matches!(ev, InputEvent::Focus | InputEvent::Blur) {
@@ -273,6 +285,7 @@ impl Dive {
             shortcut,
             access: false,
             can_send: false,
+            draft_kind: Draft::Empty,
             long_draft: false,
             model_anchor: ScrollHandle::new(),
             attach_anchor: ScrollHandle::new(),
@@ -281,6 +294,43 @@ impl Dive {
             copied: None,
             smoke,
         }
+    }
+
+    fn starters(&self) -> [(&'static str, &'static str, &'static str); 2] {
+        if self.config.provider == Provider::Local {
+            [EXAMPLES[0], EXAMPLES[5]]
+        } else {
+            [
+                (
+                    "file",
+                    "Summarize notes",
+                    "Summarize these notes and list the next steps.\n\n",
+                ),
+                (
+                    "edit",
+                    "Draft a reply",
+                    "Draft a short, friendly reply to this message.\n\n",
+                ),
+            ]
+        }
+    }
+
+    fn can_insert_starter(&self) -> bool {
+        self.panel == Panel::Chat
+            && self.current.messages.is_empty()
+            && !self.can_send
+            && !self.dictating
+            && !self.screen
+    }
+
+    fn update_placeholder(&self, w: &mut Window, cx: &mut App) {
+        let placeholder = if self.current.messages.is_empty() {
+            empty_prompt(&self.config.provider)
+        } else {
+            "Ask a follow-up"
+        };
+        self.prompt
+            .update(cx, |s, cx| s.set_placeholder(placeholder, w, cx));
     }
 
     fn provider_index(&self) -> usize {
@@ -417,6 +467,7 @@ impl Dive {
             mac::save(&serde_json::to_string(&cfg).map_err(|_| "Couldn’t save settings.")?);
         }
         self.config = cfg;
+        self.update_placeholder(w, cx);
         self.key = key;
         self.current.context.clear();
         for t in &mut self.recent {
@@ -535,17 +586,7 @@ impl Dive {
             self.recent.truncate(31);
         }
         self.fill_prompt(self.current.draft.clone(), w, cx);
-        self.prompt.update(cx, |s, cx| {
-            s.set_placeholder(
-                if self.current.messages.is_empty() {
-                    "Ask a question or give a Mac command"
-                } else {
-                    "Ask a follow-up"
-                },
-                w,
-                cx,
-            )
-        });
+        self.update_placeholder(w, cx);
         self.scroll.scroll_to_bottom();
         self.show(Panel::Chat, w, cx);
     }
@@ -582,6 +623,13 @@ impl Dive {
             Access => {
                 if !self.smoke {
                     mac::access();
+                }
+            }
+            Starter(i) => {
+                if self.can_insert_starter() {
+                    let (_, _, draft) = self.starters()[i];
+                    self.fill_prompt(draft, w, cx);
+                    focus(&self.prompt, w, cx);
                 }
             }
             Example(i) => {
@@ -667,7 +715,10 @@ impl Dive {
                 "b" => Intent::Sidebar,
                 "k" => Intent::Panel(Panel::Search),
                 "," => Intent::Panel(Panel::Settings),
+                "?" => Intent::Panel(Panel::Shortcuts),
+                "/" if k.modifiers.shift => Intent::Panel(Panel::Shortcuts),
                 "/" => Intent::Panel(Panel::Commands),
+                "1" | "2" if self.can_insert_starter() => Intent::Starter(usize::from(key == "2")),
                 "l" => Intent::Focus,
                 "m" if k.modifiers.shift => Intent::Panel(Panel::Models),
                 "enter" if self.panel == Panel::Chat && self.pending.is_some() => Intent::Review,

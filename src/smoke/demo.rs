@@ -51,7 +51,7 @@ pub(super) async fn record(view: &Entity<Dive>, cx: &mut AsyncWindowContext, dir
         press(cx, "enter");
         view.update_in(cx, |s, _, _| assert!(s.config.provider == Provider::Codex))
             .unwrap();
-        clip.hold(720).await;
+        clip.hold(1240).await;
         clip.type_text(view, cx, "What should I pack for a dive?")
             .await;
         clip.hold(1000).await;

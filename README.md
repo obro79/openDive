@@ -1,23 +1,21 @@
-![A diver and a whale shark beneath the surface](docs/brand/dive.jpg)
+# ![openDive](docs/brand/openDive.jpg)
 
-# openDive
+**A keyboard and voice assistant for macOS, written in Rust.** Press **⌃⌥Space** from any app. Open Downloads, switch tabs or dictate a message. Built-in commands work offline without an account.
 
-**Control your Mac from the keyboard or by voice.** Press **⌃⌥Space**, type `open downloads` and hit Return. Finder opens, even offline. For questions and more flexible requests, choose ChatGPT through Codex, an API key or a local Ollama model.
-
-[Build on macOS](#build-on-macos) · [Try a command](#try-a-command) · [Choose a model](#choose-a-model) · [Shortcuts](#shortcuts) · [Contribute](CONTRIBUTING.md)
+[Build for Mac](#build-for-mac) · [Connect a model](#connect-a-model) · [Keyboard shortcuts](docs/native/shortcuts.jpg) · [Contribute](CONTRIBUTING.md)
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/native/review.jpg">
-  <img alt="In dark mode, search for Type, edit a message, review the exact proposed text and dismiss it without typing into another app." src="docs/native/commands.gif" width="100%">
+  <img src="docs/native/commands.gif" width="100%" alt="Search for the Type command, edit a message, check the proposed text and destination, then dismiss the action.">
 </picture>
 
-**Try it safely.** Press **⌘/**, search for `type` and choose **Type a short message**. Edit the draft, send it and press **Esc** at the review step. Nothing gets typed into the other app.
+*The command picker and action review in the Mac app. This demo uses sample text and a simulated TextEdit destination.*
 
-## Build on macOS
+## Build for Mac
 
-**Source preview 0.1.0** · macOS 14+ · Tested on Apple silicon. Build locally for now. A notarized download is still pending.
+**Source preview 0.1.0** · macOS 14 or later · Tested on Apple silicon
 
-Install the Xcode Command Line Tools with `xcode-select --install` and stable Rust through [rustup](https://rustup.rs/). Then build and open the app.
+Install the Xcode Command Line Tools (`xcode-select --install`) and [stable Rust](https://rustup.rs/). Then run the following in Terminal.
 
 ```sh
 git clone https://github.com/obro79/openDive.git
@@ -26,97 +24,61 @@ bash scripts/mac-build.sh
 open dist/native/openDive.app
 ```
 
-The script creates a locally signed app, a ZIP for the host architecture and `SHA256SUMS` in `dist/native/`. GPUI renders with Metal. The app builds and runs without Node, Electron or a web view.
+The script builds and signs a local copy. There’s no notarized download yet. The app uses GPUI, Metal and objc2, with no Electron, browser runtime or Node dependency.
 
-## Try a command
+## Try it in a minute
 
-Search with **⌘/** by name or command, move with **↑ ↓** and press **Return** to edit. If you already have a draft, openDive keeps it in Recents and opens the example in a new thread. The microphone also writes into the draft. You decide when to send it.
+With **On this Mac** selected, press **⌘1** and then **Return**. Finder opens Downloads. Press **⌃⌥Space** to bring openDive back.
 
-| Type this | What happens |
+| Try this | What to expect |
 | --- | --- |
-| `open downloads` | Finder opens Downloads. |
-| `open calculator` | macOS opens Calculator. |
-| `next tab` | openDive sends Control-Tab to the app you came from. |
-| `scroll down 400` | The original app scrolls if it owns the point under your pointer. |
-| `type Thanks for the draft.` | You review the exact text before it goes to the focused field. |
-| `press primary+shift+s` | You review the shortcut before openDive sends it. |
+| **⌘N** then **⌘2** | Edit a sample message. Press Return to preview the action, then Esc to dismiss it. |
+| **⌘/** then `tab` | Search by name or command. Use the arrow keys and Return to insert a draft. |
+| `next tab` | Switch tabs in the app you came from. Requires Accessibility. |
+| **⌘K** | Find earlier threads and unfinished drafts from this session. |
+| **⇧⌘/** | Open the [keyboard guide](docs/native/shortcuts.jpg). |
 
-For commands that control another app, switch to that app first and summon openDive with **⌃⌥Space**. To stop a pending request or dismiss an action, press **Esc**.
+**Runs locally** means Return runs the command on your Mac. **Review first** means you can inspect the action before it runs. Typing, clicks, sensitive shortcuts and every model proposal require a second confirmation in macOS. Cancel is the default. Proposals expire after 45 seconds or when you switch threads.
 
-[Command list](docs/native/commands.jpg) · [Action review](docs/native/review.jpg) · [Command grammar](src/actions.rs)
+## Connect a model
 
-## Choose a model
+Press **⇧⌘M** to switch connections without losing your draft. Exact built-in commands still run locally.
 
-Press **⇧⌘M** or click the model name beside the microphone. Open **Settings** with **⌘,** to edit the connection. Switching models keeps the draft in place.
+| Connection | What you need |
+| --- | --- |
+| ChatGPT through Codex | Install Codex and sign in with ChatGPT. Leave the model ID blank to use the Codex default. |
+| API key | A trusted OpenAI-compatible Chat Completions endpoint, model ID and provider-issued key. |
+| Ollama | Start Ollama on your Mac and choose a local model tag from `ollama list`. |
+
+[Setup and troubleshooting](docs/getting-started.md) · [Connection settings](docs/native/connections.jpg)
+
+<details>
+<summary>Watch the model picker in light mode</summary>
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/native/models.jpg">
-  <img alt="In light mode, switch from local commands to ChatGPT through Codex and draft a question without sending it." src="docs/native/models.gif" width="100%">
+  <img src="docs/native/models.gif" width="100%" alt="Choose ChatGPT through Codex and draft a question without sending it.">
 </picture>
 
-| Connection | Setup | Where the request goes |
-| --- | --- | --- |
-| On this Mac | Ready by default | The built-in command parser. No model request. |
-| ChatGPT | Install Codex, run `codex login` and sign in with ChatGPT. Leave the model ID blank to use the Codex default. | The installed [Codex app server](https://developers.openai.com/codex/app-server/) using your [Codex sign-in](https://developers.openai.com/codex/auth/). |
-| API key | Supply a trusted OpenAI-compatible base URL, model ID and provider-issued key. | The server's `/chat/completions` endpoint over HTTPS or loopback HTTP. |
-| Ollama | Start Ollama and use an exact installed tag from `ollama list`. | The [local chat API](https://docs.ollama.com/api/chat) at `127.0.0.1:11434`. Cloud-backed models are rejected when identified by Ollama. |
+</details>
 
-A subscription works through a supported sign-in. The API connection expects an API key. Never paste browser cookies, refresh tokens or account session tokens into openDive.
+## What leaves your Mac?
 
-[See the model picker](docs/native/models.jpg) · [See connection settings](docs/native/connections.jpg)
+- **Dictation** runs on device and fills the draft. Recording stops after 30 seconds or when you stop it.
+- **Model requests** send your prompt and may include excerpts from the last three model exchanges in the thread. Changing the saved connection clears that context. Provider retention policies apply.
+- **Screen sharing** sends one image of the main display after you confirm the destination. Other windows and notifications can appear. Exact local commands skip capture.
+- **Threads and API keys** stay in memory for this session. Switching away clears the key. Preferences store the connection type, model ID and endpoint. Codex manages its own sign-in.
 
-## What stays on your Mac
+See [Mac permissions](docs/getting-started.md#fix-permission-errors) and the [security policy](SECURITY.md).
 
-- **Commands.** The built-in parser gets the first chance on every request. An exact local command skips the provider and any screen attachment. Some direct commands run immediately. Typing, clicking and sensitive shortcuts require confirmation.
-- **Actions.** Every model suggestion must parse as one supported action. Inspect it in the thread and choose **Review…** to open a separate macOS confirmation. Cancel is the default. A suggestion expires after 45 seconds or when you switch threads.
-- **Threads.** Up to 32 threads stay in memory for this launch. A model request can include short excerpts from the last three model exchanges in that thread. Changing the saved connection clears this context. Your provider may retain what it receives under its own policies.
-- **Credentials.** macOS preferences store the provider, model ID and endpoint. openDive keeps your API key in memory for this session. Switching away clears it. Codex handles its own credentials.
-- **Screen.** Choose **+ → Share main display once** and confirm the destination before capture. The entire main display can include private windows and notifications. openDive excludes its own app and sends one image with the request. Stopping a request cannot recall data already sent.
+## Help shape openDive
 
-### Optional macOS access
+Which Mac task would you like to do in one command? [Suggest one](https://github.com/obro79/openDive/issues/new?template=feature.yml) with an example and the result you expect. If openDive is useful to you, a GitHub star helps others find it.
 
-| Permission | When you need it |
-| --- | --- |
-| Accessibility | Control another app's keyboard, pointer or scroll position. |
-| Microphone and Speech Recognition | Dictate into the composer. Requires on-device recognition for your language. Recording stops after 30 seconds or when you stop it. |
-| Screen Recording | Attach the main display to a single request for a model that supports images. |
+For code changes, start with the [contribution guide](CONTRIBUTING.md) and [code of conduct](CODE_OF_CONDUCT.md). Run `bash scripts/mac-check.sh` to test the packaged app. See the [validation record](docs/validation.md) for measurements and instructions to reproduce both demos.
 
-Manage access in **System Settings → Privacy & Security**. Check that you granted access to the copy you are running, especially after rebuilding.
+[![Mac build and tests](https://github.com/obro79/openDive/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/obro79/openDive/actions/workflows/ci.yml)
 
-## Shortcuts
+## Credits
 
-| Keys | Action |
-| --- | --- |
-| ⌃⌥Space | Show or hide openDive while it is running |
-| ⌘N · ⌘K · ⌘B | New thread · search previous threads · toggle sidebar |
-| ⌘L · ⌘/ | Focus composer · search commands |
-| ⇧⌘M · ⌘, | Choose a connection · edit settings |
-| Return · ⇧Return | Send · insert a line break |
-| ⌘Return | Review a pending action or save settings |
-| Esc | Close a menu, stop, dismiss or hide |
-
-## Develop
-
-```sh
-bash scripts/mac-check.sh
-bash scripts/mac-profile.sh
-```
-
-The first command checks formatting, runs Clippy and Rust tests, builds the app and runs an isolated keyboard test from the unpacked ZIP. The second profiles three sequential smoke runs. Both need a graphical Mac session. See the [validation record](docs/validation.md) for timing, test coverage and how to record both GIFs. Follow the [release checklist](docs/launch.md) before distributing a build.
-
-| Source | Responsibility |
-| --- | --- |
-| [main](src/main.rs), [view](src/view.rs), [menu](src/menu.rs) | GPUI window, keyboard input, layout and macOS menus |
-| [session](src/session.rs), [assistant](src/assistant.rs) | Thread context, connection validation and proposal review |
-| [models](src/models.rs) | Codex, Chat Completions and Ollama transports |
-| [actions](src/actions.rs), [mac](src/mac.rs) | Command grammar, target checks, input events and global shortcut |
-| [capture](src/capture.rs), [dictation](src/dictation.rs) | ScreenCaptureKit, AVAudioEngine and Speech bindings |
-| [smoke](src/smoke.rs) | Packaged-window checks using synthetic data |
-
-Read the [contribution guide](CONTRIBUTING.md), [code of conduct](CODE_OF_CONDUCT.md) and [security policy](SECURITY.md) before submitting changes.
-
-## Credits and license
-
-openDive began with [Opensky](https://github.com/saadkamal/opensky) by Saad Kamal and contributors. The native Mac version is a Rust rewrite. This preview focuses on discrete commands and one-shot screen input. Continuous live sessions and Windows and Linux builds are outside this release.
-
-Released under the [MIT license](LICENSE). The original copyright notice is retained. See [third-party notices](THIRD_PARTY.md) for icon credits and dependency licenses.
+openDive began with [Opensky](https://github.com/saadkamal/opensky) by Saad Kamal and contributors. This native Rust rewrite targets macOS. The [MIT license](LICENSE) retains the original copyright notice. See [third-party notices](THIRD_PARTY.md) for icon and dependency credits.
