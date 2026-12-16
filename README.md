@@ -2,7 +2,13 @@
 
 **A keyboard and voice assistant for macOS, written in Rust.** Press **⌃⌥Space** from any app. Open Downloads, switch tabs or dictate a message. Built-in commands work offline without an account.
 
-[Build for Mac](#build-for-mac) · [Connect a model](#connect-a-model) · [Keyboard shortcuts](docs/native/shortcuts.jpg) · [Contribute](CONTRIBUTING.md)
+[![Download openDive for Mac (.dmg)](docs/brand/download-mac.svg)](https://github.com/obro79/openDive/releases/download/v0.1.0/openDive-0.1.0-mac-arm64.dmg)
+
+**Apple silicon · macOS 14+ · v0.1.0 preview** · [Release notes and SHA-256](https://github.com/obro79/openDive/releases/tag/v0.1.0)
+
+Open the DMG, drag **openDive** to **Applications**, then launch it from there. **Expect a first-open warning.** This preview has an ad hoc signature and no Apple notarization. Gatekeeper blocked it in testing. [First-open help](docs/getting-started.md#install-the-mac-preview)
+
+[Build from source](#build-for-mac) · [Connect a model](#connect-a-model) · [Keyboard shortcuts](docs/native/shortcuts.jpg) · [Contribute](CONTRIBUTING.md)
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/native/review.jpg">
@@ -13,9 +19,7 @@
 
 ## Build for Mac
 
-**Source preview 0.1.0** · macOS 14 or later · Tested on Apple silicon
-
-Install the Xcode Command Line Tools (`xcode-select --install`) and [stable Rust](https://rustup.rs/). Then run the following in Terminal.
+To compile openDive yourself, install the Xcode Command Line Tools (`xcode-select --install`) and [stable Rust](https://rustup.rs/). Then run the following in Terminal.
 
 ```sh
 git clone https://github.com/obro79/openDive.git
@@ -24,7 +28,7 @@ bash scripts/mac-build.sh
 open dist/native/openDive.app
 ```
 
-The script builds and signs a local copy. There’s no notarized download yet. The app uses GPUI, Metal and objc2, with no Electron, browser runtime or Node dependency.
+The script builds and signs a local copy. The app uses GPUI, Metal and objc2, with no Electron, browser runtime or Node dependency.
 
 ## Try it in a minute
 

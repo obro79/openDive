@@ -20,7 +20,7 @@ Create a release-shaped local app bundle with the following command.
 bash scripts/mac-build.sh
 ```
 
-The build script writes its artifacts under `dist/native`. It does not publish a release.
+The build script writes its artifacts under `dist/native`. To build and test the [downloadable DMG](docs/launch.md#build-the-disk-image), use `bash scripts/mac-dmg.sh`. Both scripts run locally and leave publishing to the maintainer.
 
 ## Find your way around
 

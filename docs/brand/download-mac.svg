@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="46" viewBox="0 0 250 46" role="img" aria-labelledby="title">
+  <title id="title">Download for Mac (.dmg)</title>
+  <defs>
+    <linearGradient id="ocean" x2="0" y2="1">
+      <stop stop-color="#1767db"/>
+      <stop offset="1" stop-color="#1055bc"/>
+    </linearGradient>
+  </defs>
+  <rect x=".5" y=".5" width="249" height="45" rx="11" fill="url(#ocean)" stroke="#0d4fae"/>
+  <path d="M26 13v13m-5-5 5 5 5-5m-13 6v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"
+        fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <g font-family="-apple-system, BlinkMacSystemFont, Arial, sans-serif" fill="white">
+    <text x="46" y="28.5" font-weight="600" font-size="16">Download for Mac</text>
+    <path d="M190 12v22" stroke="white" stroke-opacity=".32"/>
+    <text x="220" y="27.5" font-size="14" font-weight="500" text-anchor="middle">.dmg</text>
+  </g>
+</svg>

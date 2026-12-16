@@ -61,6 +61,9 @@ cargo build --release --locked --bin opendive
 install -m 755 "${CARGO_TARGET_DIR:-target}/release/opendive" "$bundle/Contents/MacOS/openDive"
 sed "s/@VERSION@/$version/g" native/Info.plist > "$bundle/Contents/Info.plist"
 cp LICENSE THIRD_PARTY.md "$bundle/Contents/Resources/"
+if [[ "${OPENDIVE_BUNDLE_NOTICES:-0}" == 1 ]]; then
+  bash scripts/mac-notices.sh "$bundle/Contents/Resources/ThirdPartyNotices.txt"
+fi
 
 iconset="$stage/openDive.iconset"
 mkdir -p "$iconset"
